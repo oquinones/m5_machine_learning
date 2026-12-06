@@ -66,4 +66,4 @@ Solo hay un CSV en `./data/raw`: `dataset_practica_final.csv` (≈16,9 MB).
 2. Elimina los duplicados: 32.252 filas, es decir, los 31.994 exactos más los 258 que aparecen al quitar esas columnas. Por eso las columnas se quitan antes de deduplicar.
 3. Elimina las filas con `adr` negativo: 1 fila.
 
-El resultado son **87.137 filas**, con un 27,3 % de cancelaciones. Se dividen de forma estratificada en train, validación y test (70/15/15): 60.995, 13.071 y 13.071 filas.
+El resultado son **87137 filas**, con un 27,3 % de cancelaciones. Se dividen de forma estratificada en train, test (80/20): 69709 y 17427 filas.
