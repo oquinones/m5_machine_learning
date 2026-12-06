@@ -12,6 +12,8 @@ Solo hay un CSV en `./data/raw`: `dataset_practica_final.csv` (≈16,9 MB).
 |---|---|
 | Nulos (`NULL`/`NA`) | `company`: 112.593 (94,3 %), `agent`: 16.340 (13,7 %), `country`: 488, `children`: 4 |
 | Duplicados exactos | 31.994 filas (≈26,8 %) |
+| Duplicados al quitar las columnas con fuga | 258 filas más, que solo difieren en `reservation_status` o `reservation_status_date` |
+| Etiquetas contradictorias | 265 parejas de reservas (530 filas, ≈0,6 % del dataset limpio) con las mismas variables y distinto `is_canceled` |
 | `adr` ≤ 0 | 1.960 filas (mínimo −6,38) |
 | `adults` = 0 | 403 filas |
 | Valores atípicos | `adr` máx. 5.400; `adults` máx. 55; `lead_time` máx. 737; `children` y `babies` máx. 10 |
@@ -53,3 +55,15 @@ Solo hay un CSV en `./data/raw`: `dataset_practica_final.csv` (≈16,9 MB).
 4. **Atípicos:** hay que tratar `adr` negativo o extremo, y las reservas con 0 adultos o más de 10 personas.
 5. **Desbalance moderado:** 63/37. Es manejable, pero conviene estratificar la partición y evaluar con métricas como F1 o AUC.
 6. **Valores `Undefined`:** se pueden agrupar con los nulos o tratar como una categoría propia.
+7. **Etiquetas contradictorias:** tras la limpieza quedan 265 parejas de reservas idénticas en todas las variables predictoras, en las que una se cancela y la otra no. No son duplicados: dos reservas iguales pueden tener resultados distintos. **Se mantienen** en el dataset por tres motivos: son reservas reales, eliminarlas ocultaría la incertidumbre propia del problema y su peso es muy pequeño (≈0,6 %). En consecuencia:
+   - Ningún modelo puede acertar ambas filas de una pareja, lo que fija un pequeño límite al rendimiento alcanzable.
+   - Algunas parejas quedan repartidas entre train, validación y test. Como sus etiquetas son opuestas, no inflan las métricas.
+
+## Limpieza aplicada (`src/data_loader.py`)
+`clean_data()` aplica estos pasos en orden:
+
+1. Quita las columnas con fuga (`reservation_status`, `reservation_status_date`).
+2. Elimina los duplicados: 32.252 filas, es decir, los 31.994 exactos más los 258 que aparecen al quitar esas columnas. Por eso las columnas se quitan antes de deduplicar.
+3. Elimina las filas con `adr` negativo: 1 fila.
+
+El resultado son **87.137 filas**, con un 27,3 % de cancelaciones. Se dividen de forma estratificada en train, validación y test (70/15/15): 60.995, 13.071 y 13.071 filas.
