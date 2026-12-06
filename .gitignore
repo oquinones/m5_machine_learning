@@ -231,3 +231,6 @@ models/**/*.pkl
 
 # Datos
 data/
+
+# Tests
+tests/

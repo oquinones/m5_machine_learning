@@ -30,3 +30,13 @@ build-backend = "uv_build"
 # El paquete importable es la propia carpeta src/ (from src.config import ...)
 module-name = "src"
 module-root = ""
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
