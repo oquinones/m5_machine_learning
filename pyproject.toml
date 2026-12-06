@@ -7,7 +7,16 @@ authors = [
     { name = "Orlando Quinones", email = "oquinones1@gmail.com" }
 ]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "ipykernel>=7.4.0",
+    "numpy>=2.4.6",
+    "pandas>=3.1.2",
+    "plotly[express]>=7.2.0",
+    "ruff>=0.17.6",
+    "scikit-learn>=1.9.1",
+    "seaborn[stats]>=0.13.2",
+    "xgboost>=3.2.0",
+]
 
 [project.scripts]
 m5-train  = "src:main"

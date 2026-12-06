@@ -1,0 +1,7 @@
+pandas
+numpy
+plotly[express]
+seaborn[stats]
+scikit-learn
+xgboost
+tensorflow
