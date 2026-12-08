@@ -2,7 +2,7 @@
 
 - **Autores:** 
     - José Angel Martínez
-    - Mary Leon
+    - Mary León Cubas
     - Orlando Quiñones
 
 
