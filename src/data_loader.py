@@ -57,9 +57,6 @@ def preparar_variables(df, paises, drop_first=True):
     # 'Undefined' significa lo mismo que 'SC' (sin régimen de comidas)
     df["meal"] = df["meal"].replace("Undefined", "SC")
 
-    # room_changed: si la habitación asignada es distinta de la reservada
-    df["room_changed"] = (df["assigned_room_type"] != df["reserved_room_type"]).astype(int)
-
     # agent y company son identificadores: los sustituimos por indicadores 0/1
     df["has_agent"] = (df["agent"] != 0).astype(int)
     df["has_company"] = (df["company"] != 0).astype(int)
@@ -67,7 +64,9 @@ def preparar_variables(df, paises, drop_first=True):
     # Columnas que no usan los modelos:
     # - reservation_status(_date): son el resultado de la reserva (fuga de información)
     # - arrival_date_week_number: redundante con el año, el mes y el día de llegada
-    # - assigned_room_type: ya está resumida en room_changed
+    # - assigned_room_type, required_car_parking_spaces: se rellenan al llegar al
+    #   hotel y una reserva cancelada nunca llega (ver estudio del negocio)
+    # - reserved_room_type: con el one-hot encoding crearía muchas columnas más
     df = df.drop(
         columns=[
             "agent",
@@ -77,6 +76,7 @@ def preparar_variables(df, paises, drop_first=True):
             "arrival_date_week_number",
             "assigned_room_type",
             "reserved_room_type",
+            "required_car_parking_spaces",
         ],
         errors="ignore",
     )

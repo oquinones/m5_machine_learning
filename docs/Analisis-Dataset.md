@@ -13,7 +13,7 @@ Solo hay un CSV en `./data/raw`: `dataset_practica_final.csv` (≈16,9 MB).
 | Nulos (`NULL`/`NA`) | `company`: 112.593 (94,3 %), `agent`: 16.340 (13,7 %), `country`: 488, `children`: 4 |
 | Duplicados exactos | 31.994 filas (≈26,8 %) |
 | Duplicados al quitar las columnas con fuga | 258 filas más, que solo difieren en `reservation_status` o `reservation_status_date` |
-| Etiquetas contradictorias | 265 parejas de reservas (530 filas, ≈0,6 % del dataset limpio) con las mismas variables y distinto `is_canceled` |
+| Etiquetas contradictorias | 290 parejas de reservas (580 filas, ≈0,7 % del dataset limpio) con las mismas variables y distinto `is_canceled` |
 | `adr` ≤ 0 | 1.960 filas (mínimo −6,38) |
 | `adults` = 0 | 403 filas |
 | Valores atípicos | `adr` máx. 5.400; `adults` máx. 55; `lead_time` máx. 737; `children` y `babies` máx. 10 |
@@ -49,21 +49,28 @@ Solo hay un CSV en `./data/raw`: `dataset_practica_final.csv` (≈16,9 MB).
 - **country:** 178 países. Los más frecuentes son PRT (48.590), GBR (12.129), FRA (10.415), ESP (8.568) y DEU (7.287).
 
 ## Observaciones y recomendaciones
-1. **Fuga de información:** `reservation_status` y `reservation_status_date` revelan el resultado de la reserva. Hay que excluirlas si el objetivo es predecir `is_canceled`.
+1. **Redundancia:** `reservation_status` y `reservation_status_date` revelan el resultado de la reserva. Hay que excluirlas si el objetivo es predecir `is_canceled`.
 2. **Duplicados:** conviene revisar si los 31.994 duplicados son reservas legítimas idénticas o errores. El dataset no tiene identificador de reserva.
 3. **Nulos:** `company` tiene demasiados nulos para usarse tal cual. Se puede convertir en un indicador binario. `agent` y `country` pueden imputarse con una categoría "desconocido".
 4. **Atípicos:** hay que tratar `adr` negativo o extremo, y las reservas con 0 adultos o más de 10 personas.
-5. **Desbalance moderado:** 63/37. Es manejable, pero conviene estratificar la partición y evaluar con métricas como F1 o AUC.
+5. **Muestra desbalanceada:** 63/37. Es manejable, pero conviene estratificar la partición y evaluar con métricas como F1 o AUC.
 6. **Valores `Undefined`:** se pueden agrupar con los nulos o tratar como una categoría propia.
-7. **Etiquetas contradictorias:** tras la limpieza quedan 265 parejas de reservas idénticas en todas las variables predictoras, en las que una se cancela y la otra no. No son duplicados: dos reservas iguales pueden tener resultados distintos. **Se mantienen** en el dataset por tres motivos: son reservas reales, eliminarlas ocultaría la incertidumbre propia del problema y su peso es muy pequeño (≈0,6 %). En consecuencia:
-   - Ningún modelo puede acertar ambas filas de una pareja, lo que fija un pequeño límite al rendimiento alcanzable.
-   - Algunas parejas quedan repartidas entre train, validación y test. Como sus etiquetas son opuestas, no inflan las métricas.
+7. **Variables que no se conocen al hacer la reserva:** el modelo se usa al recibir la reserva, pero algunas columnas se rellenan cuando el cliente llega al hotel, y una reserva cancelada nunca llega. Por eso delatan el resultado (fuga de información), aunque su correlación con `is_canceled` sea baja (≈ −0,2):
+   - `required_car_parking_spaces`: **ninguna** de las 7.306 reservas con plaza de parking está cancelada, frente al 29,8 % del resto. La plaza se registra al llegar.
+   - `assigned_room_type`: cuando la habitación asignada es distinta de la reservada (12.984 reservas) solo se cancela el 4,7 %, frente al 31,3 % del resto. Las pocas excepciones son *no-shows* y cancelaciones de última hora: la habitación se asigna al llegar o en los días previos.
 
-## Limpieza aplicada (`src/data_loader.py`)
-`clean_data()` aplica estos pasos en orden:
+   Además, son de las variables con más peso. Estas son las seis más correlacionadas con la cancelación (en valor absoluto), con `room_changed` = `assigned_room_type` distinta de `reserved_room_type`:
 
-1. Quita las columnas con fuga (`reservation_status`, `reservation_status_date`).
-2. Elimina los duplicados: 32.252 filas, es decir, los 31.994 exactos más los 258 que aparecen al quitar esas columnas. Por eso las columnas se quitan antes de deduplicar.
-3. Elimina las filas con `adr` negativo: 1 fila.
+   | Posición | Variable | Correlación con `is_canceled` |
+   |---|---|---|
+   | 1 | `market_segment_Online TA` | +0,212 |
+   | 2 | **`room_changed`** | **−0,211** |
+   | 3 | `lead_time` | +0,185 |
+   | 4 | **`required_car_parking_spaces`** | **−0,185** |
+   | 5 | `deposit_type_Non Refund` | +0,164 |
+   | 6 | `distribution_channel_TA/TO` | +0,152 |
 
-El resultado son **87137 filas**, con un 27,3 % de cancelaciones. Se dividen de forma estratificada en train, test (80/20): 69709 y 17427 filas.
+   El cambio de habitación es la segunda variable más correlacionada y la plaza de parking la cuarta: el modelo se apoyaría en ellas como dos de sus principales pistas, con información que solo existe cuando el cliente llega. 
+8. **Variables redundantes:** `arrival_date_week_number` no aporta información nueva y no se usa en los modelos.
+9.  **Resto de variables:** las otras columnas se conocen al hacer la reserva y se usan, salvo `agent` y `company`, que se sustituyen por los indicadores `has_agent` y `has_company` (punto 3), y `reserved_room_type`, que no se usa porque con el one-hot encoding crearía muchas columnas más.
+
