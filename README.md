@@ -5,6 +5,7 @@
     - Orlando Quiñones
     - José Angel Martínez
 
+El informe final, con el reparto de roles, el análisis exploratorio, el diseño del sistema y la reflexión sobre limitaciones y mejoras, está en [`docs/Informe-Final.pdf`](docs/Informe-Final.pdf) ([versión Markdown](docs/Informe-Final.md)).
 
 
 ## Descripción del problema y datos
@@ -43,3 +44,28 @@ m5_machine_learning/
 
 
 ## Instalación
+
+
+
+## Resultados
+
+**Métrica principal: ROC-AUC.** Solo el 27,7 % de las reservas se cancelan, así que la accuracy engaña (decir siempre "no cancela" ya acierta un 72 %). El AUC no depende del umbral de decisión y mide si el modelo ordena bien las reservas por riesgo de cancelación.
+
+Resultados en test de `uv run m5-train`:
+
+| Modelo | Accuracy | Precisión | Recall | F1 | **ROC-AUC** |
+|---|---|---|---|---|---|
+| **XGBoost** | 0,815 | 0,639 | 0,763 | 0,696 | **0,891** |
+| Random Forest | 0,809 | 0,626 | 0,772 | 0,691 | 0,887 |
+| Red neuronal (Keras) | 0,791 | 0,592 | 0,787 | 0,676 | 0,881 |
+| Árbol de decisión | 0,759 | 0,544 | 0,790 | 0,644 | 0,854 |
+| Regresión logística | 0,731 | 0,510 | 0,734 | 0,602 | 0,810 |
+
+![Curvas ROC](outputs/curvas_roc.png)
+
+
+## Conclusiones
+
+- **El mejor modelo es XGBoost** (AUC 0,891), seguido muy de cerca por Random Forest y la red neuronal. Con datos tabulares los modelos de árboles suelen funcionar mejor que las redes neuronales.
+- Con el umbral de 0,5 XGBoost detecta ≈ 76 % de las cancelaciones con una precisión del ≈ 64 %. El hotel puede mover el umbral según le cueste más una falsa alarma o una cancelación no detectada.
+- Las limitaciones (variables que cambian después de reservar, partición aleatoria en lugar de temporal, duplicados sin identificador...) y las posibles mejoras están en el [informe final](docs/Informe-Final.pdf).
