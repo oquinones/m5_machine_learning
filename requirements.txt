@@ -1,7 +1,13 @@
 pandas
 numpy
+matplotlib
 plotly[express]
 seaborn[stats]
 scikit-learn
 xgboost
 tensorflow
+jinja2
+joblib
+ipykernel
+ruff
+python-dotenv
