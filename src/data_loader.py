@@ -1,130 +1,109 @@
-"""Carga, limpieza y partición del dataset de reservas de hotel.
+"""Carga, limpieza y preparación de los datos (copiado del notebook)."""
 
-Aquí solo se hacen las operaciones que necesitan ver el dataset completo
-(eliminar duplicados, filtrar filas erróneas, quitar columnas con fuga y
-dividir en train / validación / test). Las transformaciones fila a fila
-(nulos, codificación de variables...) viven en `preprocessing.py`, dentro del
-Pipeline, para que se apliquen igual en entrenamiento y en inferencia.
-"""
-
-import logging
-from pathlib import Path
+from typing import Any
 
 import pandas as pd
-from sklearn.model_selection import train_test_split
+from pandas import DataFrame
 
-from src.config import (
-    LEAKAGE_COLUMNS,
-    RANDOM_STATE,
-    RAW_DATA_PATH,
-    TARGET,
-    TEST_SIZE,
-    VAL_SIZE,
-)
-
-logger = logging.getLogger(__name__)
+from src.config import RUTA_DATASET
 
 
-def load_raw_data(path: Path = RAW_DATA_PATH) -> pd.DataFrame:
-    """Lee el CSV original de reservas.
+def cargar_datos(ruta=RUTA_DATASET) -> DataFrame:
+    """Lee el CSV de reservas."""
+    return pd.read_csv(ruta)
 
-    Args:
-        path: Ruta al fichero CSV.
 
-    Returns:
-        DataFrame con los datos sin modificar.
+def limpiar_datos(df):
+    """Elimina duplicados y errores de registro."""
+    # El dataset no tiene identificador de reserva: eliminamos las filas duplicadas
+    df = df.drop_duplicates(keep="last").copy()
 
-    Raises:
-        FileNotFoundError: Si el fichero no existe.
+    # adr (precio medio por noche): un valor negativo y un máximo de 5.400 € cuando el
+    # siguiente es 510 € son errores
+    df = df[(df["adr"] >= 0) & (df["adr"] <= 1000)]
+
+    # Reservas sin ningún huésped (0 adultos, 0 niños y 0 bebés)
+    sin_huespedes = (df["adults"] + df["children"].fillna(0) + df["babies"]) == 0
+    return df[~sin_huespedes].copy()
+
+
+def paises_frecuentes(df):
+    """Países con más del 1 % de las reservas; el resto se agrupará en 'Other'."""
+    porcentajes = df["country"].fillna("Unknown").value_counts(normalize=True)
+    return porcentajes[porcentajes > 0.01].index.tolist()
+
+
+def preparar_variables(df, paises, drop_first=True) -> DataFrame:
+    """Transforma las variables igual que en el notebook.
+
+    Se usa tanto para entrenar como para predecir reservas nuevas. Al predecir se
+    usa drop_first=False, porque con pocas reservas no se sabe qué categoría quitar;
+    luego se dejan solo las columnas del entrenamiento.
     """
-    path = Path(path)
-    if not path.exists():
-        raise FileNotFoundError(f"No se encuentra el dataset en {path}")
+    df = df.copy()
 
-    df = pd.read_csv(path)
-    logger.info("Dataset cargado: %d filas x %d columnas", *df.shape)
-    return df
+    # Tratamiento de nulos
+    df["country"] = df["country"].fillna("Unknown")
+    df["agent"] = df["agent"].fillna(0)
+    df["company"] = df["company"].fillna(0)
+    df["children"] = df["children"].fillna(0)
 
+    # Hotel como variable binaria: 0 = Resort Hotel, 1 = City Hotel
+    df["hotel"] = df["hotel"].map({"Resort Hotel": 0, "City Hotel": 1})
 
-def clean_data(df: pd.DataFrame) -> pd.DataFrame:
-    """Limpia el dataset a nivel global.
+    # Países poco frecuentes -> 'Other'
+    df["country"] = df["country"].where(df["country"].isin(paises), "Other")
 
-    - Elimina las columnas con fuga de información (`LEAKAGE_COLUMNS`).
-    - Elimina filas duplicadas (conservando la última aparición).
-    - Elimina filas con precio medio por noche (`adr`) negativo.
+    # 'Undefined' significa lo mismo que 'SC' (sin régimen de comidas)
+    df["meal"] = df["meal"].replace("Undefined", "SC")
 
-    Las columnas con fuga se quitan antes de buscar duplicados: hay reservas
-    idénticas que solo difieren en `reservation_status(_date)`, y si se
-    deduplicara antes seguirían duplicadas en el resultado (y podrían caer a la
-    vez en train y en test).
+    # agent y company son identificadores: los sustituimos por indicadores 0/1
+    df["has_agent"] = (df["agent"] != 0).astype(int)
+    df["has_company"] = (df["company"] != 0).astype(int)
 
-    Args:
-        df: DataFrame original.
-
-    Returns:
-        Nuevo DataFrame limpio (el original no se modifica).
-    """
-    n_initial = len(df)
-
-    df_clean = df.drop(columns=LEAKAGE_COLUMNS, errors="ignore")
-
-    df_clean = df_clean.drop_duplicates(keep="last")
-    n_duplicates = n_initial - len(df_clean)
-
-    df_clean = df_clean[df_clean["adr"] >= 0]
-    n_negative_adr = n_initial - n_duplicates - len(df_clean)
-
-    logger.info(
-        "Limpieza: %d duplicados y %d filas con adr negativo eliminados -> %d filas",
-        n_duplicates,
-        n_negative_adr,
-        len(df_clean),
-    )
-    return df_clean.reset_index(drop=True)
-
-
-def split_data(
-    df: pd.DataFrame,
-    test_size: float = TEST_SIZE,
-    val_size: float = VAL_SIZE,
-    random_state: int = RANDOM_STATE,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, pd.Series]:
-    """Divide los datos en train, validación y test de forma estratificada.
-
-    - train: para entrenar los modelos.
-    - validación: para compararlos y elegir el mejor.
-    - test: solo para la evaluación final del modelo elegido.
-
-    Args:
-        df: DataFrame limpio que incluye la columna objetivo.
-        test_size: Fracción del total destinada a test.
-        val_size: Fracción del total destinada a validación.
-        random_state: Semilla para que la partición sea reproducible.
-
-    Returns:
-        Tupla (X_train, X_val, X_test, y_train, y_val, y_test).
-    """
-    X = df.drop(columns=TARGET)
-    y = df[TARGET]
-
-    X_train_val, X_test, y_train_val, y_test = train_test_split(
-        X, y, test_size=test_size, random_state=random_state, stratify=y
-    )
-    # val_size se expresa sobre el total: se reescala al conjunto restante
-    val_fraction = val_size / (1 - test_size)
-    X_train, X_val, y_train, y_val = train_test_split(
-        X_train_val,
-        y_train_val,
-        test_size=val_fraction,
-        random_state=random_state,
-        stratify=y_train_val,
+    # Columnas que no usan los modelos:
+    # - reservation_status(_date): son el resultado de la reserva (fuga de información)
+    # - arrival_date_week_number: redundante con el año, el mes y el día de llegada
+    # - assigned_room_type, required_car_parking_spaces: se rellenan al llegar al
+    #   hotel y una reserva cancelada nunca llega (ver estudio del negocio)
+    df = df.drop(
+        columns=[
+            "agent",
+            "company",
+            "reservation_status",
+            "reservation_status_date",
+            "arrival_date_week_number",
+            "assigned_room_type",
+            "required_car_parking_spaces",
+        ],
+        errors="ignore",
     )
 
-    for name, y_part in [("train", y_train), ("val", y_val), ("test", y_test)]:
-        logger.info(
-            "Partición %-5s: %6d filas | %.2f%% cancelaciones",
-            name,
-            len(y_part),
-            100 * y_part.mean(),
-        )
-    return X_train, X_val, X_test, y_train, y_val, y_test
+    # One-hot encoding de las variables categóricas. Con drop_first=True se elimina la
+    # primera categoría de cada variable, porque se deduce de las demás (todas a 0)
+    columnas_one_hot = [
+        "country",
+        "arrival_date_month",
+        "meal",
+        "market_segment",
+        "distribution_channel",
+        "reserved_room_type",
+        "deposit_type",
+        "customer_type",
+    ]
+    return pd.get_dummies(
+        df, columns=columnas_one_hot, drop_first=drop_first, dtype=int
+    )
+
+
+def obtener_datos_preparados() -> tuple[DataFrame, list[Any]]:
+    """Dataset limpio y preparado, y la lista de países frecuentes.
+
+    Lo usan el entrenamiento y la predicción, para preparar los datos igual.
+    """
+    df_hotel = limpiar_datos(cargar_datos())
+    paises = paises_frecuentes(df_hotel)
+    df_hotel = preparar_variables(df_hotel, paises)
+    # Al quitar columnas aparecen reservas idénticas: las eliminamos también
+    df_hotel = df_hotel.drop_duplicates(keep="last")
+    return df_hotel, paises
