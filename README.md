@@ -41,10 +41,21 @@ m5_machine_learning/
 └── README.md
 ```
 
-
-
 ## Instalación
 
+Requisitos: Python 3.11 y [uv](https://docs.astral.sh/uv/). Hay que copiar el dataset en `data/raw/dataset_practica_final.csv`.
+
+```bash
+uv sync                                             # crea el entorno e instala las dependencias
+uv run m5-train                                     # entrena y compara los modelos (~1 min)
+uv run m5-predict reservas.csv predicciones.csv     # predice reservas nuevas con el mejor modelo
+```
+
+Sin uv: `pip install -r requirements.txt` y `pip install -e .`.
+
+`m5-train` guarda cada modelo entrenado en `models/tests/`, el mejor en `models/best_model.pkl` y la tabla comparativa y los gráficos de cada modelo (curva ROC, matriz de confusión y variables más importantes) en `outputs/`. Los `.pkl` no se suben al repositorio (el de Random Forest ocupa unos 190 MB); se regeneran con `uv run m5-train`.
+
+`m5-predict` recibe un CSV con las mismas columnas que el dataset original y añade la probabilidad de cancelación y la predicción. Los `.pkl` solo guardan el modelo entrenado: la preparación de los datos se vuelve a calcular a partir del dataset de `data/raw/`, así que también tiene que estar disponible para predecir.
 
 
 ## Resultados
