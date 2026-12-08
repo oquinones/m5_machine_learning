@@ -1,12 +1,37 @@
-"""Modelos con los mejores hiperparámetros encontrados en el notebook."""
+"""Modelos con los mejores hiperparámetros encontrados."""
 
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 
 from src.config import RANDOM_STATE
 
 
-def crear_random_forest() -> RandomForestClassifier:
+def crear_regresion_logistica():
+    # Mejores hiperparámetros del GridSearchCV: C=1 y regularización L2
+    return LogisticRegression(
+        C=1,
+        solver="liblinear",
+        max_iter=1000,
+        class_weight="balanced",
+        random_state=RANDOM_STATE,
+    )
+
+
+def crear_arbol_decision():
+    # Mejores hiperparámetros del GridSearchCV
+    return DecisionTreeClassifier(
+        criterion="gini",
+        max_depth=15,
+        min_samples_split=100,
+        min_samples_leaf=10,
+        class_weight="balanced",
+        random_state=RANDOM_STATE,
+    )
+
+
+def crear_random_forest():
     # Mejores hiperparámetros del RandomizedSearchCV (30 combinaciones)
     return RandomForestClassifier(
         n_estimators=200,
@@ -21,7 +46,7 @@ def crear_random_forest() -> RandomForestClassifier:
     )
 
 
-def crear_xgboost(scale_pos_weight) -> XGBClassifier:
+def crear_xgboost(scale_pos_weight):
     # Mejores hiperparámetros del GridSearchCV. scale_pos_weight compensa el
     # desbalanceo: nº de no cancelaciones / nº de cancelaciones del train
     return XGBClassifier(
