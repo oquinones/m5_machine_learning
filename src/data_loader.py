@@ -1,25 +1,22 @@
-"""Carga, limpieza y preparación de los datos (copiado del notebook)."""
-
-from typing import Any
+"""Carga, limpieza y preparación de los datos """
 
 import pandas as pd
-from pandas import DataFrame
 
 from src.config import RUTA_DATASET
 
 
-def cargar_datos(ruta=RUTA_DATASET) -> DataFrame:
-    """Lee el CSV de reservas."""
+def cargar_datos(ruta=RUTA_DATASET):
+    """Leemos el CSV"""
     return pd.read_csv(ruta)
 
 
 def limpiar_datos(df):
-    """Elimina duplicados y errores de registro."""
-    # El dataset no tiene identificador de reserva: eliminamos las filas duplicadas
+    """Elimina duplicados y errores de registro"""
+    # Eliminamos las filas duplicadas, aunque al no disponer de identificador en la reserva en el dataset no tenemos la seguridad que son reservas duplicadas
     df = df.drop_duplicates(keep="last").copy()
 
-    # adr (precio medio por noche): un valor negativo y un máximo de 5.400 € cuando el
-    # siguiente es 510 € son errores
+    # Eliminamos los negativos y outliers del adr (precio medio por noche):
+    # ya que en la exploración detectamos un valor negativo y un valor atípico de 5.400€
     df = df[(df["adr"] >= 0) & (df["adr"] <= 1000)]
 
     # Reservas sin ningún huésped (0 adultos, 0 niños y 0 bebés)
@@ -28,12 +25,15 @@ def limpiar_datos(df):
 
 
 def paises_frecuentes(df):
-    """Países con más del 1 % de las reservas; el resto se agrupará en 'Other'."""
+    """Países con más del 1 % de las reservas, el resto se agrupa en 'Other'."""
+    # Durante la exploración vimos que hay muchos países con <1 % de reservas.
+    # Agruparlos evita crear demasiadas columnas (alta dimensionalidad) 
+    # y evitar categorías dispersas que aportan poca información útil.
     porcentajes = df["country"].fillna("Unknown").value_counts(normalize=True)
     return porcentajes[porcentajes > 0.01].index.tolist()
 
 
-def preparar_variables(df, paises, drop_first=True) -> DataFrame:
+def preparar_variables(df, paises, drop_first=True):
     """Transforma las variables igual que en el notebook.
 
     Se usa tanto para entrenar como para predecir reservas nuevas. Al predecir se
@@ -57,6 +57,9 @@ def preparar_variables(df, paises, drop_first=True) -> DataFrame:
     # 'Undefined' significa lo mismo que 'SC' (sin régimen de comidas)
     df["meal"] = df["meal"].replace("Undefined", "SC")
 
+    # room_changed: si la habitación asignada es distinta de la reservada
+    df["room_changed"] = (df["assigned_room_type"] != df["reserved_room_type"]).astype(int)
+
     # agent y company son identificadores: los sustituimos por indicadores 0/1
     df["has_agent"] = (df["agent"] != 0).astype(int)
     df["has_company"] = (df["company"] != 0).astype(int)
@@ -64,8 +67,7 @@ def preparar_variables(df, paises, drop_first=True) -> DataFrame:
     # Columnas que no usan los modelos:
     # - reservation_status(_date): son el resultado de la reserva (fuga de información)
     # - arrival_date_week_number: redundante con el año, el mes y el día de llegada
-    # - assigned_room_type, required_car_parking_spaces: se rellenan al llegar al
-    #   hotel y una reserva cancelada nunca llega (ver estudio del negocio)
+    # - assigned_room_type: ya está resumida en room_changed
     df = df.drop(
         columns=[
             "agent",
@@ -74,7 +76,7 @@ def preparar_variables(df, paises, drop_first=True) -> DataFrame:
             "reservation_status_date",
             "arrival_date_week_number",
             "assigned_room_type",
-            "required_car_parking_spaces",
+            "reserved_room_type",
         ],
         errors="ignore",
     )
@@ -86,8 +88,7 @@ def preparar_variables(df, paises, drop_first=True) -> DataFrame:
         "arrival_date_month",
         "meal",
         "market_segment",
-        "distribution_channel",
-        "reserved_room_type",
+        "distribution_channel",        
         "deposit_type",
         "customer_type",
     ]
@@ -96,7 +97,7 @@ def preparar_variables(df, paises, drop_first=True) -> DataFrame:
     )
 
 
-def obtener_datos_preparados() -> tuple[DataFrame, list[Any]]:
+def obtener_datos_preparados():
     """Dataset limpio y preparado, y la lista de países frecuentes.
 
     Lo usan el entrenamiento y la predicción, para preparar los datos igual.
