@@ -1,5 +1,6 @@
 """Modelos con los mejores hiperparámetros encontrados."""
 
+import keras
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
@@ -60,3 +61,26 @@ def crear_xgboost(scale_pos_weight):
         random_state=RANDOM_STATE,
         n_jobs=-1,
     )
+
+
+def crear_red_neuronal(n_variables):
+    # Red elegida en el notebook: 256-128-64 con un 30 % de Dropout
+    keras.utils.set_random_seed(RANDOM_STATE)
+    modelo_nn = keras.Sequential(
+        [
+            keras.Input(shape=(n_variables,)),
+            keras.layers.Dense(256, activation="relu"),
+            keras.layers.Dropout(0.3),
+            keras.layers.Dense(128, activation="relu"),
+            keras.layers.Dropout(0.3),
+            keras.layers.Dense(64, activation="relu"),
+            keras.layers.Dropout(0.3),
+            keras.layers.Dense(1, activation="sigmoid"),
+        ]
+    )
+    modelo_nn.compile(
+        optimizer="adam",
+        loss="binary_crossentropy",
+        metrics=["accuracy", keras.metrics.AUC(name="auc")],
+    )
+    return modelo_nn
