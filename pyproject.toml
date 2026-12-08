@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 authors = [
-    { name = "Orlando Quinones", email = "oquinones1@gmail.com" }
+    { name = "Orlando Quinones" },
+    { name = "Mary León" },
+    { name = "José Ángel Martínez" }
 ]
 requires-python = ">=3.11"
 dependencies = [
@@ -24,7 +26,7 @@ dependencies = [
 ]
 
 [project.scripts]
-m5-train  = "src:main"
+m5-train = "src:main"
 m5-predict = "src.predictor:main"
 
 [build-system]
