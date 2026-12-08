@@ -17,7 +17,9 @@ from src.evaluator import predecir
 from src.preprocessing import dividir_datos, escalar
 
 
-def predecir_reservas(ruta_entrada, ruta_salida):
+def predecir_reservas(ruta_entrada, ruta_salida) -> None:
+    """Predice la probabilidad de cancelación de reservas nuevas
+    y guarda el resultado en un CSV"""
     modelo = joblib.load(RUTA_MODELOS / "best_model.pkl")
 
     # Recalculamos lo mismo que al entrenar: países frecuentes y columnas de X_train
@@ -45,5 +47,5 @@ def predecir_reservas(ruta_entrada, ruta_salida):
     print(f"{len(reservas)} predicciones guardadas en {ruta_salida}")
 
 
-def main():
+def main() -> None:
     predecir_reservas(sys.argv[1], sys.argv[2])
