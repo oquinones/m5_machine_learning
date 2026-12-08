@@ -27,6 +27,7 @@ m5_machine_learning/
 ├── notebooks/
 │   ├── exploration/       # Notebooks de exploración (EDA)
 │   └── finals/            # Notebooks finales
+├── scripts/               # Guion de prueba de la API (probar_api.py)
 ├── src/                   # Paquete principal
 │   ├── config.py          # Configuración y constantes
 │   ├── data_loader.py     # Carga de datos
@@ -35,7 +36,8 @@ m5_machine_learning/
 │   ├── model_trainer.py   # Entrenamiento de cada modelo
 │   ├── trainer.py         # Orquestación del entrenamiento
 │   ├── evaluator.py       # Evaluación y métricas
-│   └── predictor.py       # Predicciones con modelos entrenados
+│   ├── predictor.py       # Predicciones con modelos entrenados
+│   └── api.py             # API de predicción con FastAPI
 ├── pyproject.toml         # Dependencias y configuración del paquete
 ├── ruff.toml              # Configuración del linter - PEP8
 └── README.md
@@ -56,6 +58,21 @@ Sin uv: `pip install -r requirements.txt` y `pip install -e .`.
 `m5-train` guarda cada modelo entrenado en `models/tests/`, el mejor en `models/best_model.pkl` y la tabla comparativa y los gráficos de cada modelo (curva ROC, matriz de confusión y variables más importantes) en `outputs/`. Los `.pkl` no se suben al repositorio (el de Random Forest ocupa unos 190 MB); se regeneran con `uv run m5-train`.
 
 `m5-predict` recibe un CSV con las mismas columnas que el dataset original y añade la probabilidad de cancelación y la predicción. Los `.pkl` solo guardan el modelo entrenado: la preparación de los datos se vuelve a calcular a partir del dataset de `data/raw/`, así que también tiene que estar disponible para predecir.
+
+
+## Endpoint
+
+Hemos creado una API con FastAPI que hace lo mismo que `m5-predict`, así como un guion para probarla. La API responde en el endpoint <http://127.0.0.1:8000/predict> y su documentación interactiva se sirve en <http://127.0.0.1:8000/docs>.
+
+```bash
+uv run uvicorn src.api:app # Arranca el servidor
+```
+
+Para ejecutar el guion de prueba, con la API arrancada y en otra terminal:
+
+```bash
+uv run python scripts/probar_api.py
+```
 
 
 ## Resultados

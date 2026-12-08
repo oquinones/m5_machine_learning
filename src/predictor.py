@@ -17,9 +17,8 @@ from src.evaluator import predecir
 from src.preprocessing import dividir_datos, escalar
 
 
-def predecir_reservas(ruta_entrada, ruta_salida) -> None:
-    """Predice la probabilidad de cancelación de reservas nuevas
-    y guarda el resultado en un CSV"""
+def predecir_dataframe(reservas):
+    """Añade a las reservas la probabilidad y la predicción de cancelación."""
     modelo = joblib.load(RUTA_MODELOS / "best_model.pkl")
 
     # Recalculamos lo mismo que al entrenar: países frecuentes y columnas de X_train
@@ -28,7 +27,6 @@ def predecir_reservas(ruta_entrada, ruta_salida) -> None:
 
     # Las reservas nuevas pasan por las mismas transformaciones y se quedan con las
     # mismas columnas que X_train, en el mismo orden
-    reservas = cargar_datos(ruta_entrada)
     X = preparar_variables(reservas, paises, drop_first=False)
     X = X.reindex(columns=X_train.columns, fill_value=0)
 
@@ -41,8 +39,15 @@ def predecir_reservas(ruta_entrada, ruta_salida) -> None:
         _, X = escalar(X_train, X, StandardScaler())
 
     y_pred, y_proba = predecir(esRedNeuronal, modelo, X)
-    reservas["probabilidad_cancelacion"] = y_proba.round(4)
+    reservas["probabilidad_cancelacion"] = y_proba.astype(float).round(4)
     reservas["prediccion_cancela"] = y_pred
+    return reservas
+
+
+def predecir_reservas(ruta_entrada, ruta_salida) -> None:
+    """Predice la probabilidad de cancelación de reservas nuevas
+    y guarda el resultado en un CSV"""
+    reservas = predecir_dataframe(cargar_datos(ruta_entrada))
     reservas.to_csv(ruta_salida, index=False)
     print(f"{len(reservas)} predicciones guardadas en {ruta_salida}")
 
