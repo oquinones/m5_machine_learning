@@ -116,8 +116,8 @@ Para los modelos de regresión logística, árbol de decisión, Random Forest y 
 
 | Modelo | Hiperparámetros elegidos |
 |---|---|
-| Regresión logística | `C=1`, regularización L2, `class_weight="balanced"`, variables escaladas con `RobustScaler` |
-| Árbol de decisión | `max_depth=15`, `min_samples_split=100`, `min_samples_leaf=10`, `class_weight="balanced"` |
+| Regresión logística | `C=10`, regularización L1, `class_weight="balanced"`, variables escaladas con `RobustScaler` |
+| Árbol de decisión | `criterion="entropy"`, `max_depth=15`, `min_samples_split=100`, `min_samples_leaf=10`, `class_weight="balanced"` |
 | Random Forest | 200 árboles, `criterion="entropy"`, `min_samples_split=10`, `max_samples=0.8`, `class_weight="balanced"` |
 | XGBoost | 300 árboles, `max_depth=12`, `learning_rate=0.05`, `subsample` y `colsample_bytree` 0,8, `scale_pos_weight` |
 | Red neuronal (Keras) | 256-128-64 neuronas (ReLU) con 30 % de Dropout, salida sigmoide, Adam, `binary_crossentropy`, Early Stopping y pesos de clase; variables escaladas con `StandardScaler` |
@@ -138,8 +138,8 @@ La ejecución de `uv run m5-train` obtiene los siguientes resultados en el conju
 | **XGBoost** | 0,815 | 0,639 | 0,763 | 0,696 | **0,891** |
 | Random Forest | 0,809 | 0,626 | 0,772 | 0,691 | 0,887 |
 | Red neuronal (Keras) | 0,791 | 0,592 | 0,787 | 0,676 | 0,881 |
-| Árbol de decisión | 0,759 | 0,544 | 0,790 | 0,644 | 0,854 |
-| Regresión logística | 0,731 | 0,510 | 0,734 | 0,602 | 0,810 |
+| Árbol de decisión | 0,764 | 0,551 | 0,792 | 0,650 | 0,858 |
+| Regresión logística | 0,732 | 0,511 | 0,733 | 0,602 | 0,810 |
 
 ![Curvas ROC comparadas](../outputs/curvas_roc.png)
 
@@ -148,7 +148,7 @@ La ejecución de `uv run m5-train` obtiene los siguientes resultados en el conju
 Decidimos con el ROC-AUC, y no con las otras columnas, por los dos motivos del apartado 2:
 
 1. **Por el desbalanceo, la accuracy no sirve para elegir.** Todos los modelos superan el 72 % que se consigue diciendo siempre «no se cancela», y la accuracy no dice cuántas cancelaciones detecta cada uno.
-2. **Como el umbral todavía no está decidido, precisión, recall y F1 no son definitivos.** Están calculados con un umbral de 0,5 y cambiarían con otro. Por ejemplo, el árbol de decisión tiene el mayor recall (0,790), pero no porque sea mejor modelo: con ese umbral marca más reservas como cancelación, y por eso también tiene más falsas alarmas (precisión de 0,544). El ROC-AUC compara cómo ordena cada modelo las reservas por riesgo con cualquier umbral, y ahí XGBoost es el mejor.
+2. **Como el umbral todavía no está decidido, precisión, recall y F1 no son definitivos.** Están calculados con un umbral de 0,5 y cambiarían con otro. Por ejemplo, el árbol de decisión tiene el mayor recall (0,792), pero no porque sea mejor modelo: con ese umbral marca más reservas como cancelación, y por eso también tiene más falsas alarmas (precisión de 0,551). El ROC-AUC compara cómo ordena cada modelo las reservas por riesgo con cualquier umbral, y ahí XGBoost es el mejor.
 
 Además, con el umbral de 0,5 XGBoost también tiene la mejor accuracy, la mejor precisión y el mejor F1, así que las métricas secundarias no contradicen la elección.
 

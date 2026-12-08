@@ -58,8 +58,8 @@ Resultados en test de `uv run m5-train`:
 | **XGBoost** | 0,815 | 0,639 | 0,763 | 0,696 | **0,891** |
 | Random Forest | 0,809 | 0,626 | 0,772 | 0,691 | 0,887 |
 | Red neuronal (Keras) | 0,791 | 0,592 | 0,787 | 0,676 | 0,881 |
-| Árbol de decisión | 0,759 | 0,544 | 0,790 | 0,644 | 0,854 |
-| Regresión logística | 0,731 | 0,510 | 0,734 | 0,602 | 0,810 |
+| Árbol de decisión | 0,764 | 0,551 | 0,792 | 0,650 | 0,858 |
+| Regresión logística | 0,732 | 0,511 | 0,733 | 0,602 | 0,810 |
 
 ![Curvas ROC](outputs/curvas_roc.png)
 

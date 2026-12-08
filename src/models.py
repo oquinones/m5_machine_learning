@@ -10,9 +10,11 @@ from src.config import RANDOM_STATE
 
 
 def crear_regresion_logistica():
-    # Mejores hiperparámetros del GridSearchCV: C=1 y regularización L2
+    # Mejores hiperparámetros del GridSearchCV: C=10 y regularización L1
+    # (l1_ratio=1 equivale a penalty="l1", obsoleto desde scikit-learn 1.8)
     return LogisticRegression(
-        C=1,
+        C=10,
+        l1_ratio=1,
         solver="liblinear",
         max_iter=1000,
         class_weight="balanced",
@@ -23,7 +25,7 @@ def crear_regresion_logistica():
 def crear_arbol_decision():
     # Mejores hiperparámetros del GridSearchCV
     return DecisionTreeClassifier(
-        criterion="gini",
+        criterion="entropy",
         max_depth=15,
         min_samples_split=100,
         min_samples_leaf=10,
