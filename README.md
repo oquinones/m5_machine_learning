@@ -74,6 +74,12 @@ Para ejecutar el guion de prueba, con la API arrancada y en otra terminal:
 uv run python scripts/probar_api.py
 ```
 
+También se puede arrancar la API con Docker, sin instalar nada más:
+
+```bash
+docker run -p 8000:8000 joseangelmt/m5-hotel-api
+```
+
 
 ## Resultados
 

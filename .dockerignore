@@ -1,0 +1,6 @@
+.venv
+.git
+docs
+notebooks
+outputs
+models/tests
