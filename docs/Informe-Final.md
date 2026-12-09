@@ -12,7 +12,7 @@
 |---|---|
 | **Mary del Pilar León Cubas** | Revisión del notebook: comentarios, organización y nombres de las variables del análisis exploratorio. Análisis exploratorio y preprocesado de los datos. Desarrollo de la regresión logística y del árbol de decisión. Documentación de estas tareas. |
 | **Orlando Quiñones** | Organización del repositorio y gestión de dependencias. Desarrollo de Random Forest y XGBoost. Entrenamiento de los modelos y predicción con el modelo entrenado. Documentación de estas tareas. |
-| **José Ángel Martínez** | Estudio del negocio para identificar variables que no están disponibles al reservar. Desarrollo de la red neuronal con Keras. Evaluación y comparación de modelos y selección del mejor. Documentación de estas tareas. |
+| **José Ángel Martínez** | Estudio del negocio para identificar variables que no están disponibles al reservar. Desarrollo de la red neuronal con Keras. Evaluación y comparación de modelos y selección del mejor. API de predicción con FastAPI e imagen Docker. Documentación de estas tareas. |
 
 Las aportaciones de cada integrante se pueden consultar en el historial de commits del repositorio.
 
@@ -90,11 +90,12 @@ También descartamos **`reserved_room_type`**, el tipo de habitación reservada.
 
 ## 4. Diseño del sistema
 
-El sistema se organiza como un paquete de Python (`src/`) que reproduce el flujo del notebook. Se ejecuta mediante dos comandos: uno para entrenar y comparar los modelos y otro para predecir el riesgo de cancelación de nuevas reservas.
+El sistema se organiza como un paquete de Python (`src/`) que reproduce el flujo del notebook. Se ejecuta mediante dos comandos: uno para entrenar y comparar los modelos y otro para predecir el riesgo de cancelación de nuevas reservas. El mejor modelo también se puede consultar a través de una API.
 
 ```text
 uv run m5-train      datos → limpieza → preparación → train/test → 5 modelos → comparación → mejor modelo
 uv run m5-predict    reservas nuevas → misma preparación → mejor modelo → probabilidad de cancelación
+uv run uvicorn src.api:app    reservas en JSON → misma preparación → mejor modelo → probabilidad de cancelación
 ```
 
 | Módulo | Función |
@@ -107,6 +108,7 @@ uv run m5-predict    reservas nuevas → misma preparación → mejor modelo →
 | `evaluator.py` | Genera predicciones y calcula métricas, matrices de confusión, curvas ROC e importancia de variables. |
 | `trainer.py` | Coordina el proceso y guarda los modelos en `models/tests/`, el mejor en `models/best_model.pkl` y los gráficos en `outputs/`. |
 | `predictor.py` | Utiliza el mejor modelo para predecir nuevas reservas. |
+| `api.py` | Expone el mejor modelo como API REST con FastAPI (`POST /predict`). Se puede arrancar en local o con la imagen Docker del repositorio. |
 
 ### Modelos y ajuste de hiperparámetros
 
